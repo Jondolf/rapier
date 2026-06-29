@@ -115,6 +115,30 @@ impl NarrowPhase {
         self.query_dispatcher = Arc::new(d);
     }
 
+    /// Clears the warm-start impulses stored on each contact.
+    pub fn reset_contact_warmstart(&mut self) {
+        for edge in &mut self.contact_graph.graph.edges {
+            for manifold in &mut edge.weight.manifolds {
+                for point in &mut manifold.points {
+                    point.data.warmstart_impulse = 0.0;
+                    point.data.warmstart_tangent_impulse = na::zero();
+                    #[cfg(feature = "dim3")]
+                    {
+                        point.data.warmstart_twist_impulse = 0.0;
+                    }
+                }
+                for solver_contact in &mut manifold.data.solver_contacts {
+                    solver_contact.warmstart_impulse = 0.0;
+                    solver_contact.warmstart_tangent_impulse = na::zero();
+                    #[cfg(feature = "dim3")]
+                    {
+                        solver_contact.warmstart_twist_impulse = 0.0;
+                    }
+                }
+            }
+        }
+    }
+
     /// The contact graph containing all contact pairs and their contact information.
     pub fn contact_graph(&self) -> &InteractionGraph<ColliderHandle, ContactPair> {
         &self.contact_graph
