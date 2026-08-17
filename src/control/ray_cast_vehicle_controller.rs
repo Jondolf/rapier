@@ -1,4 +1,8 @@
 //! A vehicle controller based on ray-casting, ported and modified from Bullet’s `btRaycastVehicle`.
+use crate::alloc_prelude::*;
+
+#[cfg(not(feature = "std"))]
+use simba::scalar::ComplexField;
 
 use crate::dynamics::{RigidBody, RigidBodyHandle, RigidBodySet};
 use crate::geometry::{ColliderHandle, ColliderSet, Ray};
@@ -461,10 +465,15 @@ impl DynamicRayCastVehicleController {
             let vel = chassis.velocity_at_point(wheel.raycast_info.hard_point_ws);
 
             if wheel.raycast_info.is_in_contact {
-                let mut fwd =
-                    chassis.position().rotation * Vector::ith(self.index_forward_axis, 1.0);
-                let proj = fwd.dot(wheel.raycast_info.contact_normal_ws);
-                fwd -= wheel.raycast_info.contact_normal_ws * proj;
+                // Use the same per-wheel forward direction as `update_friction` (rolling
+                // direction on the contact plane) instead of the chassis' forward axis:
+                // the latter yields a zero or sign-flipped rotation whenever it doesn't
+                // match the wheel's actual rolling direction.
+                let fwd = wheel
+                    .raycast_info
+                    .contact_normal_ws
+                    .cross(wheel.wheel_axle_ws)
+                    .normalize_or_zero();
 
                 let proj2 = fwd.dot(vel);
 
@@ -655,7 +664,7 @@ impl DynamicRayCastVehicleController {
 
         if sliding {
             for wheel in &mut self.wheels {
-                if wheel.side_impulse != 0.0 && wheel.skid_info < 1.0 {
+                if wheel.skid_info < 1.0 {
                     wheel.forward_impulse *= wheel.skid_info;
                     wheel.side_impulse *= wheel.skid_info;
                 }

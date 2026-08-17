@@ -1,14 +1,11 @@
-use rapier_testbed3d::Testbed;
+use rapier_testbed3d::TestbedViewer;
 use rapier3d::prelude::*;
 
-pub fn init_world(testbed: &mut Testbed) {
+pub async fn run(viewer: &mut TestbedViewer) -> anyhow::Result<()> {
     /*
      * World
      */
-    let mut bodies = RigidBodySet::new();
-    let mut colliders = ColliderSet::new();
-    let impulse_joints = ImpulseJointSet::new();
-    let multibody_joints = MultibodyJointSet::new();
+    let mut world = PhysicsWorld::new();
 
     /*
      * Ground.
@@ -17,41 +14,43 @@ pub fn init_world(testbed: &mut Testbed) {
     let ground_height = 0.1;
 
     let rigid_body = RigidBodyBuilder::fixed().translation(Vector::new(0.0, -ground_height, 0.0));
-    let ground_handle = bodies.insert(rigid_body);
     let collider = ColliderBuilder::cuboid(ground_size, ground_height, 0.4);
-    let mut ground_collider_handle =
-        colliders.insert_with_parent(collider, ground_handle, &mut bodies);
+    let (ground_handle, mut ground_collider_handle) = world.insert(rigid_body, collider);
 
     /*
      * Rolling ball
      */
     let ball_rad = 0.1;
     let rb = RigidBodyBuilder::dynamic().translation(Vector::new(0.0, 0.2, 0.0));
-    let ball_handle = bodies.insert(rb);
     let collider = ColliderBuilder::ball(ball_rad).density(100.0);
-    colliders.insert_with_parent(collider, ball_handle, &mut bodies);
-
-    testbed.add_callback(move |_, physics, _, _| {
-        // Remove then re-add the ground collider.
-        let removed_collider_handle = ground_collider_handle;
-        let coll = physics
-            .colliders
-            .remove(
-                removed_collider_handle,
-                &mut physics.islands,
-                &mut physics.bodies,
-                true,
-            )
-            .unwrap();
-        ground_collider_handle =
-            physics
-                .colliders
-                .insert_with_parent(coll, ground_handle, &mut physics.bodies);
-    });
+    let (_ball_handle, _) = world.insert(rb, collider);
 
     /*
      * Set up the testbed.
      */
-    testbed.set_world(bodies, colliders, impulse_joints, multibody_joints);
-    testbed.look_at(Vec3::new(10.0, 10.0, 10.0), Vec3::ZERO);
+    viewer.set_world(&mut world);
+    viewer.look_at(Vec3::new(10.0, 10.0, 10.0), Vec3::ZERO);
+
+    while viewer.render_frame(&mut world).await {
+        if viewer.simulating() {
+            world.step();
+
+            // Remove then re-add the ground collider.
+            let removed_collider_handle = ground_collider_handle;
+            let coll = world
+                .colliders
+                .remove(
+                    removed_collider_handle,
+                    &mut world.islands,
+                    &mut world.bodies,
+                    true,
+                )
+                .unwrap();
+            ground_collider_handle =
+                world
+                    .colliders
+                    .insert_with_parent(coll, ground_handle, &mut world.bodies);
+        }
+    }
+    Ok(())
 }

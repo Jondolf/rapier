@@ -1,6 +1,5 @@
 //! ScalarType trait for generic scalar types in Rapier.
 
-#[cfg(feature = "simd-is-enabled")]
 use crate::math::SimdReal;
 use crate::math::{AngularInertia, Matrix, Pose, Real, Rotation, Vector};
 #[cfg(feature = "dim3")]
@@ -9,9 +8,9 @@ use crate::utils::{
     AngularInertiaOps, ComponentMul, CrossProduct, CrossProductMatrix, DIM_MINUS_ONE, DotProduct,
     MatrixColumn, OrthonormalBasis, PoseOps, RotationOps,
 };
+use core::fmt::Debug;
+use core::ops::{Add, AddAssign, DivAssign, Index, Mul, MulAssign, Neg, Sub, SubAssign};
 use na::SimdRealField;
-use std::fmt::Debug;
-use std::ops::{Add, AddAssign, DivAssign, Index, Mul, MulAssign, Neg, Sub, SubAssign};
 
 /// Trait for types that can be used as scalars in the generic code supporting both
 /// the scalar and AoSoA SIMD pattern.
@@ -118,7 +117,7 @@ impl ScalarType for Real {
     type Rotation = Rotation;
 }
 
-#[cfg(all(feature = "dim3", feature = "simd-is-enabled"))]
+#[cfg(feature = "dim3")]
 impl ScalarType for SimdReal {
     type Pose = na::Isometry3<SimdReal>;
     type Vector = na::Vector3<SimdReal>;
@@ -128,7 +127,7 @@ impl ScalarType for SimdReal {
     type Rotation = na::UnitQuaternion<SimdReal>;
 }
 
-#[cfg(all(feature = "dim2", feature = "simd-is-enabled"))]
+#[cfg(feature = "dim2")]
 impl ScalarType for SimdReal {
     type Pose = na::Isometry2<SimdReal>;
     type Vector = na::Vector2<SimdReal>;
