@@ -455,6 +455,13 @@ impl NarrowPhase {
         self.query_dispatcher = Arc::new(d);
     }
 
+    /// Clears the transient contact-manifolds workspace kept on each contact pair.
+    pub fn clear_contact_workspaces(&mut self) {
+        for edge in &mut self.contact_graph.graph.edges {
+            edge.weight.workspace = None;
+        }
+    }
+
     /// Clears the warm-start impulses stored on each contact.
     pub fn reset_contact_warmstart(&mut self) {
         for edge in &mut self.contact_graph.graph.edges {
