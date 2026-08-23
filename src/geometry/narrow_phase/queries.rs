@@ -29,6 +29,15 @@ impl NarrowPhase {
         &self.contact_graph
     }
 
+    /// Mutable access to the contact graph containing all contact pairs and their contact information.
+    ///
+    /// This is only intended for advanced users who need to modify the contact graph directly.
+    /// Structural modifications to the contact graph can lead to inconsistencies or invalid state
+    /// in the narrow-phase. Use with caution.
+    pub fn contact_graph_mut(&mut self) -> &mut InteractionGraph<ColliderHandle, ContactPair> {
+        &mut self.contact_graph
+    }
+
     /// The intersection graph containing all intersection pairs and their intersection information.
     pub fn intersection_graph(&self) -> &InteractionGraph<ColliderHandle, IntersectionPair> {
         &self.intersection_graph
